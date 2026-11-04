@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RNG } from './core/rng.js';
 import { Input } from './core/input.js';
 import { AudioSys, installAudioDebug } from './core/audio.js';
+import { applyGlyphs } from './ui/glyphs.js';
 import { rollGameParams, rollOutcome, pickLineup } from './data/modes.js';
 import { loadTruckModels } from './vehicles/models.js';
 import { Menu } from './ui/menu.js';
@@ -76,19 +77,20 @@ async function startMatch(def, modeId, bet) {
 }
 
 function finishMatch(result, params, outcome) {
-  state = 'results';
+  state = 'results'; screenAt = performance.now();
   input.enabled = false;
   bank += outcome.prize; saveBank(); menu.setBank(bank);
   audio.stopEngine(); audio.stopMusic();
   hud.hide();
   showResults(result, outcome, params, bank, {
     onAgain: () => { if (game) { game.dispose(); game = null; } startMatch(last.def, last.modeId, Math.min(last.bet, bank) >= 5 ? last.bet <= bank ? last.bet : 5 : 5); },
-    onMenu: () => { if (game) { game.dispose(); game = null; } state = 'menu'; menu.show(); flash(600); },
+    onMenu: () => { if (game) { game.dispose(); game = null; } state = 'menu'; screenAt = performance.now(); menu.show(); flash(600); },
   });
 }
 
 function quitGame() {
   if (state !== 'game') return;
+  screenAt = performance.now();
   // quitting forfeits the entry bet
   if (game) { game.dispose(); game = null; }
   input.enabled = false; state = 'menu'; menu.show(); flash(600);
@@ -98,6 +100,28 @@ function quitGame() {
 function checkRefill() { if (bank < 5) { bank = 250; saveBank(); menu.setBank(bank); } }
 checkRefill();
 document.getElementById('menuBtn').addEventListener('click', checkRefill);
+
+// game controllers: menus and results are driven from the pad too. A screen ignores the pad for its first moments, so
+// buttons still being mashed as a match ends can't start another one by accident.
+let screenAt = 0;
+input.onDevice = (device, kind) => applyGlyphs(device, kind);
+applyGlyphs('keys');
+input.onPad = (ev) => {
+  audio.unlock();
+  if (performance.now() - screenAt < 900) return;
+  if (state === 'menu') {
+    if (ev === 'left' || ev === 'lb') { menu.setTruck(menu.truckIdx - 1); audio.tick(); }
+    else if (ev === 'right' || ev === 'rb') { menu.setTruck(menu.truckIdx + 1); audio.tick(); }
+    else if (ev === 'up') menu.cycleMode(-1);
+    else if (ev === 'down') menu.cycleMode(1);
+    else if (ev === 'lt') menu.cycleBet(-1);
+    else if (ev === 'rt') menu.cycleBet(1);
+    else if (ev === 'a' || ev === 'start') menu.play();
+  } else if (state === 'results') {
+    if (ev === 'a') document.getElementById('againBtn')?.click();
+    else if (ev === 'b') document.getElementById('menuBtn')?.click();
+  } else if (state === 'game' && ev === 'start') hud.toast(`HOLD ${input.padKind === 'ps' ? 'OPTIONS' : 'START'} TO QUIT`);
+};
 
 let prev = performance.now();
 // Adaptive quality: if frames run slow for a couple of seconds, lower the render resolution step by step,
@@ -124,6 +148,8 @@ function adaptQuality(dtMs) {
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = now - prev, dt = Math.min(0.1, raw / 1000); prev = now;
+  input.updatePad(dt);
+  if (state === 'game' && input.startHeld > 1 && !input.startUsed) { input.startUsed = true; quitGame(); } // a 1 s hold of Start / Options quits
   if (state === 'menu' || state === 'game') adaptQuality(Math.min(raw, 1000));
   if (state === 'menu' || state === 'pregame') { menu.update(dt); menu.render(); }
   else if (game) { game.update(dt); game.render(); }

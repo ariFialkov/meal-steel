@@ -76,6 +76,11 @@ button { font-family: var(--display); cursor: pointer; border: 0; color: var(--i
 kbd { display: inline-block; font-family: var(--body); font-weight: 700; font-size: 10px; line-height: 1; padding: 3px 5px 2px; min-width: 12px; text-align: center; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-bottom-width: 3px; border-radius: 5px; vertical-align: middle; letter-spacing: 0; }
 .hint kbd { font-size: 9px; }
 body.touch kbd { display: none; }
+/* a controller is in use: show its button names, even on a touch device */
+body.pad kbd { display: inline-block; }
+kbd:empty { display: none !important; }
+body.pad-ps kbd { font-family: system-ui, var(--body), sans-serif; }
+.btn kbd { margin-left: 6px; vertical-align: 2px; }
 .menu-bottom { display: flex; flex-direction: column; gap: 12px; }
 .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .mode { color: var(--ink); border: 4px solid var(--ink); border-radius: 20px; padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 0; transition: transform .12s, box-shadow .12s; box-shadow: 0 6px 0 var(--ink); background: var(--white); position: relative; }
@@ -201,6 +206,7 @@ body.touch kbd { display: none; }
 .cam-btn.car { background: #ffd23f; }
 .cam-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 body.touch .cam-btn small { display: none; }
+body.touch.pad .cam-btn small { display: inline; }
 @media (max-width: 900px) { .cam-btn { top: auto; bottom: calc(190px + var(--safe-b, 0px)); right: calc(18px + var(--safe-r, 0px)); } }
 @media (max-width: 900px) { .quit { margin-left: -130px; top: calc(64px + var(--safe-t)); } }
 body.touch .joystick, body.touch .actions { display: flex; }

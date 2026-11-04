@@ -28,6 +28,7 @@ There is no networking. Opponents are bots whose driving is meant to look like p
 
 - Desktop: WASD / arrows to drive, hold S while turning fast to drift, Shift for turbo (7 s recharge), Space (or E) for the truck's light special, Q for its heavy special. In soccer, C switches between ball cam and car cam. The HUD gauges show each key next to its meter.
 - Rumble ramps: hit them with turbo for more air.
+- Controllers (Xbox, PlayStation and other standard pads), Rocket League style: RT / R2 accelerate, LT / L2 brake and reverse, left stick or d-pad steer, B / ○ turbo, A / ✕ light special, RB / R1 heavy special, X / □ handbrake (drift), Y / △ camera (soccer), hold Start / Options to quit a match. In the menu, left/right (or LB/RB) picks the truck, up/down the mode, LT/RT the bet and A / ✕ or Start plays; on the results screen A plays again and B returns to the menu. The on-screen hints switch to the controller's button names, and hits rumble the pad where the browser supports it.
 - Mobile: left joystick drives, right-side buttons for turbo, light special, heavy special and reverse; soccer has a camera button. Landscape only.
 
 ## Trucks

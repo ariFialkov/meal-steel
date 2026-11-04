@@ -99,6 +99,16 @@ export class Menu {
     play.disabled = this.bank < BETS[0];
     play.textContent = this.bank < BETS[0] ? 'BROKE' : `PLAY ${MODES[this.modeId].name.toUpperCase()} · ${fmtMoney(this.bet)}`;
   }
+  /** controller navigation: step through the modes / the affordable bets */
+  cycleMode(d) {
+    const ids = [...document.querySelectorAll('#modes .mode')].map((b) => b.dataset.mode), i = ids.indexOf(this.modeId);
+    this.modeId = ids[(i + d + ids.length) % ids.length]; localStorage.setItem('ms.mode', this.modeId); this.refresh(); this.audio.tick();
+  }
+  cycleBet(d) {
+    const ok = BETS.filter((v) => v <= this.bank); if (!ok.length) return;
+    const i = Math.max(0, ok.indexOf(this.bet)); this.bet = ok[Math.min(ok.length - 1, Math.max(0, i + d))];
+    localStorage.setItem('ms.bet', this.bet); this.refresh(); this.audio.tick();
+  }
   play() { if (this.bank < this.bet) return; this.audio.lock(); this.onPlay(this.truck, this.modeId, this.bet); }
   show() { this.el.classList.remove('hidden'); this.refresh(); }
   hide() { this.el.classList.add('hidden'); }

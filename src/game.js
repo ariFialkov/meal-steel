@@ -90,7 +90,7 @@ export class Game {
       this.countdown -= dt;
       const now = Math.ceil(this.countdown);
       if (now !== before && now > 0) { this.hud.announce(String(now), true); this.audio.beep(false); }
-      if (this.countdown <= 0) { this.state = 'play'; this.hud.announce('GO!'); this.audio.beep(true); this.input.enabled = true; }
+      if (this.countdown <= 0) { this.state = 'play'; this.hud.announce('GO!'); this.audio.beep(true); this.input.flush(); this.input.enabled = true; }
       this.updateCamera(dt);
       this.hud.update(this, dt);
       return;
@@ -176,7 +176,7 @@ export class Game {
   }
 
   near(tr) { return Math.hypot(tr.x - this.player.x, tr.z - this.player.z) < 35; }
-  shake(a) { this.shakeT = Math.max(this.shakeT, Math.min(0.5, a * 0.3)); }
+  shake(a) { this.shakeT = Math.max(this.shakeT, Math.min(0.5, a * 0.3)); this.input.rumble?.(a * 0.6, 90 + a * 160); }
 
   onTruckHit(a, b, r) {
     const now = this.time;
