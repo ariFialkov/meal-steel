@@ -17,7 +17,7 @@ export class PrizeTracker {
     // tips/repairs arrive in a few installments through the match; repairs wait for the player to take a knock
     let at = rng.range(9, 16);
     this.parts = adjustInstallments(outcome.adjust, rng).map((v) => { const p = { v, at, done: false }; at += rng.range(10, 22); return p; });
-    this.accrued = 0; this.t = 0; this.tick = 0; this.hitAt = -1; this.shown = undefined; this.final = null;
+    this.accrued = 0; this.standingPrize = 0; this.t = 0; this.tick = 0; this.hitAt = -1; this.shown = undefined; this.final = null;
   }
   /** The player took a knock: a repair due now has its reason. */
   onPlayerHit() { this.hitAt = this.t; }
@@ -28,6 +28,7 @@ export class PrizeTracker {
     for (const p of this.parts) {
       if (p.done || this.t < p.at) continue;
       if (p.v < 0 && this.hitAt < p.at && this.t < p.at + 10) continue; // a repair follows a knock (or comes due anyway after 10 s)
+      if (p.v < 0 && this.standingPrize + this.accrued + p.v < 0) continue; // and needs a prize to come out of
       p.done = true; this.accrued += p.v;
       game.hud.toast(`${this.rng.pick(p.v > 0 ? TIPS : REPAIRS)} ${this.platform.fmtSigned(p.v)}`, p.v > 0 ? 'good' : 'bad');
       if (p.v > 0) game.audio.coin?.();
@@ -40,7 +41,9 @@ export class PrizeTracker {
     this.show(game.hud, tier);
   }
   show(hud, tier) {
-    const value = tier === null ? null : this.outcome.tiers[tier].prize + this.accrued;
+    if (tier !== null) this.standingPrize = this.outcome.tiers[tier].prize;
+    // never below zero mid-match (repairs from a prize the standing no longer has); the final total never is
+    const value = tier === null ? null : Math.max(0, this.outcome.tiers[tier].prize + this.accrued);
     if (value === this.shown) return;
     this.shown = value;
     hud.setPrize(value === null ? 'LEVEL' : this.platform.fmt(value), value === null ? '' : `${this.outcome.tiers[tier].label}${this.accrued ? ' + TIPS' : ''}`);
