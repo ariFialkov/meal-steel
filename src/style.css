@@ -281,3 +281,4 @@ body.touch .board { font-size: 12px; min-width: 140px; }
 .sys-msg { margin: 14px 0 16px; font-size: 16px; line-height: 1.35; }
 .sys-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .sys-buttons .btn { font-size: 18px; padding: 12px 24px 8px; }
+.res-board .res-note { column-span: all; text-align: center; padding: 2px 6px; white-space: normal; }

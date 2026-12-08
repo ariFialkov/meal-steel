@@ -23,7 +23,7 @@ export function showResults(result, outcome, params, money, fmt, { onAgain, onMe
   lines.push(`<div class="stake"><span>Stake</span><b>${fmt(money.stake)}</b></div>`);
   $('resLines').innerHTML = lines.join('');
   $('resBoard').innerHTML = (result.ranking || []).map((r) => `<div class="row${r.truck.isPlayer ? ' you' : ''}"><span>${r.place}</span><span>${r.truck.isPlayer ? 'YOU · ' : ''}${r.truck.name}</span><span>${r.score ?? ''}</span></div>`).join('')
-    || '<div class="row"><span></span><span>You left early: your crew drove the match home for you.</span><span></span></div>';
+    || '<div class="res-note">You left early: your crew drove the match home for you.</div>';
   $('resBank').textContent = '…';
   const again = $('againBtn'), menu = $('menuBtn');
   const a2 = again.cloneNode(true), m2 = menu.cloneNode(true); again.replaceWith(a2); menu.replaceWith(m2);
