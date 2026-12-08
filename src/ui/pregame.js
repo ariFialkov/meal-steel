@@ -1,15 +1,21 @@
 // Slot-style pre-game roller: lobby fills with "players", reels spin and lock one by one.
 import { TRUCKS, TRUCK_BY_ID } from '../data/trucks.js';
 import { MODES, NEIGHBOURHOODS, WEATHERS } from '../data/modes.js';
-import { fmtMoney } from '../core/math.js';
 import { icon } from './icons.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const payoutStr = (w) => w.map((v) => Math.round(v * 100)).join(' / ') + '%';
+const multStr = (m) => (Math.round(m * 100) / 100).toString() + '×';
 
-export async function runPregame(params, outcome, bet, audio, playerDef, signal, modelsReady = Promise.resolve()) {
+/** The match's prize table: every finishing tier with its multiple of the stake and its prize. */
+export function prizeTableHtml(outcome, fmt) {
+  return '<div class="pt-hdr">PRIZES</div>' + outcome.tiers.map((t) => `<div class="pt-row${t.prize > 0 ? '' : ' zero'}"><span>${t.label}</span><span>${multStr(t.mult)}</span><b>${t.prize > 0 ? fmt(t.prize) : '—'}</b></div>`).join('');
+}
+
+export async function runPregame(params, outcome, fmt, audio, playerDef, signal, modelsReady = Promise.resolve()) {
   const el = document.getElementById('pregame'), lobby = document.getElementById('lobby'), roller = document.getElementById('roller'), foot = document.getElementById('rollerFoot');
+  const table = document.getElementById('prizeTable');
   el.classList.remove('hidden'); lobby.innerHTML = ''; roller.innerHTML = ''; foot.textContent = 'FILLING LOBBY…';
+  table.classList.add('hidden'); table.innerHTML = prizeTableHtml(outcome, fmt);
   const mode = MODES[params.mode];
   const lineup = params.lineup ? params.lineup.map((id) => TRUCK_BY_ID[id]) : TRUCKS.filter((t) => t.id !== playerDef.id);
   const colors = lineup.map((t) => '#' + t.body.toString(16).padStart(6, '0'));
@@ -25,9 +31,9 @@ export async function runPregame(params, outcome, bet, audio, playerDef, signal,
   ];
   if (params.time) reels.push({ label: 'TIME', pool: ['30s', '90s', '150s', '180s'], final: params.time + 's' });
   if (params.mode === 'chairs') reels.push({ label: 'ROUNDS', pool: ['4', '5'], final: String(params.rounds) });
-  const schemes = mode.winnersByPlayers ? Object.values(mode.winnersByPlayers).flat() : mode.winners;
-  reels.push({ label: 'PAYOUT', pool: schemes.map(payoutStr).concat(mode.teams ? ['TEAM 2:1'] : []), final: mode.teams ? 'TEAM 2:1' : payoutStr(params.winners) });
-  reels.push({ label: 'POT', pool: [50, 100, 240, 500, 800, 1600].map(fmtMoney), final: fmtMoney(outcome.pot) });
+  reels.push({ label: 'STAKE', pool: [fmt(outcome.stake)], final: fmt(outcome.stake) });
+  const top = outcome.tiers[0];
+  reels.push({ label: 'TOP PRIZE', pool: outcome.ladder.filter((m) => m > 1).map((m) => fmt(Math.round(outcome.stake * m))), final: `${fmt(top.prize)} <small>${multStr(top.mult)}</small>` });
   const reelEls = reels.map((r) => {
     const d = document.createElement('div'); d.className = 'reel'; d.innerHTML = `<label>${r.label}</label><div class="win"><div class="val">${r.pool[0]}</div></div>`;
     roller.appendChild(d); return d;
@@ -47,12 +53,13 @@ export async function runPregame(params, outcome, bet, audio, playerDef, signal,
   }
   clearInterval(spinner);
   await fillP;
-  if (!alive) { el.classList.add('hidden'); return false; }
+  if (!alive) { el.classList.add('hidden'); table.classList.add('hidden'); return false; }
   foot.textContent = `LOBBY FULL · ${mode.blurb}`;
-  await sleep(1300);
+  table.classList.remove('hidden'); audio.lock();
+  await sleep(2600);
   let loaded = false; modelsReady.then(() => { loaded = true; });
   await sleep(0);
   if (!loaded) { foot.textContent = 'WARMING UP THE ENGINES…'; await modelsReady; }
-  el.classList.add('hidden');
+  el.classList.add('hidden'); table.classList.add('hidden');
   return alive;
 }

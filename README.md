@@ -2,22 +2,22 @@
 
 **Play it:** https://arifialkov.github.io/meal-steel/
 
-A 3D action betting game about suped-up food trucks. Pick a truck, place an entry bet, and square off against a lobby of simulated opponents in one of four modes. Runs in the browser on desktop and mobile and installs as a PWA.
+A 3D action betting game about suped-up food trucks. Pick a truck, pick a stake, and square off against a lobby of simulated opponents in one of four modes. Runs in the browser on desktop and mobile and installs as a PWA. All the money runs through the [Rollerz](https://rollerz.games) platform SDK (see Rollerz platform below).
 
 ## Modes
 
-| Mode | Players | Time | Payout | Map |
+| Mode | Players | Time | Prize tiers | Map |
 | --- | --- | --- | --- | --- |
-| Race | 4–8 | until the player finishes | podium split: 70/20/10, 50/35/15, 65/25/10 or 85/10/5 | non-loop Grand Prix through the neighbourhood with a chicane, a roundabout plaza and an overpass |
-| Rumble | 5, 6, 8, 10 or 12 | 30, 90 or 180 s | winner takes all, or a 2–3 way split in bigger lobbies (75/25, 60/30/10, 50/30/20 …) | wrestling-ring square with jump ramps, destructibles, serving spots, coins and coupons |
-| Soccer | 6, 8 or 10 (3v3 / 4v4 / 5v5) | 150 s | winning team splits the pot (2:1) | walled courtyard with goals at both ends |
-| Musical Trucks | 14 (one of each truck) | 4–5 rounds | winner takes all | a paved venue (town square, parking lot, market square or paved park) with a ring of parking spots that shrinks every round |
+| Race | 4–8 | until the player finishes | one per finishing place | non-loop Grand Prix through the neighbourhood with a chicane, a roundabout plaza and an overpass |
+| Rumble | 5, 6, 8, 10 or 12 | 30, 90 or 180 s | one per finishing place (points; knocked-out trucks rank last) | wrestling-ring square with jump ramps, destructibles, serving spots, coins and coupons |
+| Soccer | 6, 8 or 10 (3v3 / 4v4 / 5v5) | 150 s | one per goal margin: win by 3+, 2, 1, lose by 1, 2, 3+ | walled courtyard with goals at both ends |
+| Musical Trucks | 14 (one of each truck) | 4–5 rounds | the winner, then one per elimination round | a paved venue (town square, parking lot, market square or paved park) with a ring of parking spots that shrinks every round |
 
-Every match rolls its game-determining fields (players, time, payout) plus purely visual ones (neighbourhood, weather) and shows them in a slot-style roller while the lobby fills.
+Every match rolls its game-determining fields (players, time, rounds) plus purely visual ones (neighbourhood, weather) and shows them in a slot-style roller while the lobby fills, followed by the match's prize table: every finishing tier with its multiple of the stake and its prize.
 
 ## Simulated multiplayer
 
-There is no networking. Opponents are bots whose driving is meant to look like people. The result of every match is rolled before it starts with fair odds (every placement equally likely; soccer is 50/50) and the modes steer the simulation so the visuals land on that result:
+There is no networking. Opponents are bots whose driving is meant to look like people. The result of every match is drawn by the Rollerz platform before it starts (one Single Shot round, below) and the modes steer the simulation so the visuals land on that result:
 
 - **Race** gives every bot a slot in a train around the player (a few metres per place ahead or behind). Early on bots wander widely around their slots, so places swap and the order looks open; the wander tightens as the race goes on, and somewhere between about 45% and 70% (random per match) the order settles, done by roughly 65-88%. Bots race properly: a little more power than their stats, quick cornering, turbo on the straights, a slipstream slingshot to pass, and a hidden catch-up when they are out of the camera's view behind the player. They pick the clearest lane to overtake in (scanning the trucks ahead in track coordinates and staying inside the measured road width), follow at racing distance when every lane is blocked, and bots that have to drop back move aside. The player's truck is never slowed. The result board is always the rolled order; in the rare case the physical crossing disagrees, the board still shows the rolled result.
 - **Rumble** scales how many points each bot earns from its actions by how far it is from its target score trajectory, with a visible late surge and a final tally. Every truck has health: hits cost health by impact and weight (hits from the air hurt far more), being outside the ring drains it, and it slowly regenerates 15% after a few seconds without damage. A truck at zero is knocked out and ranked below every survivor, whatever its points; a hard aerial hit can flip a truck for an instant knockout. Knockouts are scheduled to fit the rolled result. Serving spots have a line of customers; a parked truck takes and hands out orders one by one. Smash the serving truck off its spot and the line panics (arms up, pants on fire); a fresh line pops back in once a truck holds the spot again.
@@ -28,7 +28,7 @@ There is no networking. Opponents are bots whose driving is meant to look like p
 
 - Desktop: WASD / arrows to drive, hold S while turning fast to drift, Shift for turbo (7 s recharge), Space (or E) for the truck's light special, Q for its heavy special. In soccer, C switches between ball cam and car cam. The HUD gauges show each key next to its meter.
 - Rumble ramps: hit them with turbo for more air.
-- Controllers (Xbox, PlayStation and other standard pads), Rocket League style: RT / R2 accelerate, LT / L2 brake and reverse, left stick or d-pad steer, B / ○ turbo, A / ✕ light special, RB / R1 heavy special, X / □ handbrake (drift), Y / △ camera (soccer), hold Start / Options to quit a match. In the menu, left/right (or LB/RB) picks the truck, up/down the mode, LT/RT the bet and A / ✕ or Start plays; on the results screen A plays again and B returns to the menu. The on-screen hints switch to the controller's button names, and hits rumble the pad where the browser supports it.
+- Controllers (Xbox, PlayStation and other standard pads), Rocket League style: RT / R2 accelerate, LT / L2 brake and reverse, left stick or d-pad steer, B / ○ turbo, A / ✕ light special, RB / R1 heavy special, X / □ handbrake (drift), Y / △ camera (soccer), hold Start / Options to leave a match (it is played out to its result). In the menu, left/right (or LB/RB) picks the truck, up/down the mode, LT/RT the stake and A / ✕ or Start plays; on the results screen A plays again and B returns to the menu. The on-screen hints switch to the controller's button names, and hits rumble the pad where the browser supports it.
 - Mobile: left joystick drives, right-side buttons for turbo, light special, heavy special and reverse; soccer has a camera button. Landscape only.
 
 ## Trucks
@@ -87,7 +87,25 @@ npm run build    # icons + production build with service worker
 npm run preview  # serve the production build
 ```
 
-The bank is stored in `localStorage` and starts at $1,000. A broke player is refilled to $250 when returning to the menu.
+`npm run dev` shows the Rollerz dev panel (top right), where a test outcome (NO_WIN, TOP_BAND, BAND_0 … BAND_11) can be forced for the next match. On a build served from the test server, add `?devpanel` to the URL for the same panel. It never appears on production, which refuses test outcomes anyway.
+
+## Rollerz platform
+
+Meal Steel plays the Rollerz **Single Shot** math engine (`sdk.Engines.SINGLE_SHOT`) on its `ragency` preset, whose payout ladder is 0, 0.25, 0.5, 0.8, 1, 1.2, 1.5, 2, 5, 10, 25 and 49.98× the stake. The SDK and the Ragency engine load from script tags in `index.html`; the server comes from `VITE_ROLLERZ_URL` in `.env` (the test server, `https://test.rollerz.dev`, which is also what builds for the Rollerz beta platform must use). For a production build:
+
+```bash
+VITE_ROLLERZ_URL=https://prod.rollerz.dev npm run build
+```
+
+One match is one round:
+
+1. **Open.** On load, `init` + `openGame` give the balance, the currency and the stakes (the session's play amounts). If a round was left open (a reload mid-match), it is collected first and the player is told what it paid.
+2. **Play.** Pressing PLAY calls `play(stake)`; the stake is taken and the round's band, multiple and `totalWinAmount` come back.
+3. **Stage it** (`src/data/outcome.js`). The mode's finishing tiers get a prize table from the ladder: a high band at the top, band 0 at the bottom, strictly decreasing in between, and the drawn band somewhere in it. That tier is the player's target place / elimination round / goal margin. A tier prize is the stake × its band; the round actually pays stake × `multiple` (a value close to the band), and the difference arrives in game as crowd tips or repairs after a knock. Tier prize + tips/repairs is exactly `totalWinAmount`.
+4. **Play it out.** The HUD shows the prize the player's current standing is worth, and every change is sent to Ragency (`updateWin`).
+5. **Settle.** The results screen breaks down the win (tier prize, tips or repairs, total) computed from how the match ended, reports it (`ragency.reportResult`), then collects the round (retried until it goes through) and shows the new balance. Quitting mid-match does not change what the round pays: the match is played out to its result and settled the same way.
+
+Every SDK error is handled as its documentation asks (`src/platform/rollerz.js`): connection hiccups retry, a timed-out play asks for a reload (the round is settled on the next load), session-end codes stop the game and offer the platform's lobby, and the platform's mute switch mutes the game.
 
 ## Layout
 
@@ -96,7 +114,8 @@ src/
   main.js            app state machine (menu → pregame → game → results)
   game.js            one match: scene, weather, camera, fixed-step physics loop
   core/              seeded RNG, math, input (keyboard + touch), procedural audio
-  data/              truck roster, mode definitions, neighbourhoods, weather, outcome rolling
+  data/              truck roster, mode definitions, neighbourhoods, weather, Single Shot → match outcome
+  platform/          Rollerz SDK session, rounds, Ragency reports, error handling
   world/             block plans, procedural city, props, colliders, race track
   vehicles/          truck mesh + arcade physics, special moves
   ai/                bot driver (steering, avoidance, stuck recovery)

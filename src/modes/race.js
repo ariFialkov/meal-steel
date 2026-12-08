@@ -4,6 +4,7 @@ import { Mode } from './base.js';
 import { finalizeTrack, buildTrackVisuals, trackPointAt, trackProgress } from '../world/track.js';
 import { BotDriver } from '../ai/bot.js';
 import { clamp, smoothstep, noise1, fmtTime, ordinal, angleDiff, damp, wrapAngle } from '../core/math.js';
+import { tierForPlace } from '../data/outcome.js';
 
 export class RaceMode extends Mode {
   setup() {
@@ -386,6 +387,8 @@ export class RaceMode extends Mode {
       return b.trackS - a.trackS;
     });
   }
+  /** The prize tier the player's current position stands for. */
+  livePrizeTier(tiers) { return tierForPlace(tiers, this.playerFinished ? this.game.outcome.place : this.standings().findIndex((tr) => tr.isPlayer) + 1); }
   hud() {
     const rows = this.standings().map((tr, i) => ({ name: tr.name, color: this.colorOf(tr), you: tr.isPlayer, score: tr.finishedAt !== null ? fmtTime(tr.finishedAt) : '', pos: this.playerFinished ? tr.targetRank : tr.finishedAt !== null ? tr.finishPlace : i + 1 }));
     return { rows, timer: fmtTime(this.elapsed), sub: `${Math.round(clamp(this.player.trackS / this.track.finishS, 0, 1) * 100)}% · ${ordinal(rows.findIndex((r) => r.you) + 1)}` };

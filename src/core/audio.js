@@ -20,11 +20,16 @@ export class AudioSys {
       this.noiseBuf = buf;
       // come back straight away after the tab or the host's frame was hidden, or another app took the audio device
       document.addEventListener('visibilitychange', () => { if (!document.hidden && this.ctx.state !== 'running') this.ctx.resume(); });
-      this.master = this.ctx.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ctx.destination);
+      this.master = this.ctx.createGain(); this.master.gain.value = this.platformMuted ? 0 : 0.5; this.master.connect(this.ctx.destination);
       this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = 0.9; this.sfxBus.connect(this.master);
     }
     if (this.ctx.state !== 'running') this.ctx.resume();
     this.unlocked = true;
+  }
+  /** The platform's mute switch (MUTE_CHANGED): silences everything, music and engine included. */
+  setMuted(m) {
+    this.platformMuted = m;
+    if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.5, this.ctx.currentTime, 0.02);
   }
   get t() { return this.ctx ? this.ctx.currentTime : 0; }
   _env(gain, t, a, d, peak = 1) {

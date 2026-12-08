@@ -19,10 +19,10 @@ const MODE_CLASSES = { race: RaceMode, rumble: RumbleMode, soccer: SoccerMode, c
 const STEP = 1 / 60;
 
 export class Game {
-  constructor({ renderer, input, audio, hud, params, outcome, playerDef, onFinish, onQuit, envMap }) {
+  constructor({ renderer, input, audio, hud, params, outcome, prize, playerDef, onFinish, onQuit, envMap }) {
     this.envMap = envMap;
     this.renderer = renderer; this.input = input; this.audio = audio; this.hud = hud;
-    this.params = params; this.outcome = outcome; this.playerDef = playerDef; this.onFinish = onFinish; this.onQuit = onQuit;
+    this.params = params; this.outcome = outcome; this.prize = prize; this.playerDef = playerDef; this.onFinish = onFinish; this.onQuit = onQuit;
     this.rng = new RNG(params.seed);
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.5, 900);
@@ -85,6 +85,7 @@ export class Game {
   update(dtReal) {
     if (this.done) return;
     const dt = Math.min(dtReal, 0.05);
+    this.prize?.update(dt, this);
     if (this.state === 'countdown') {
       const before = Math.ceil(this.countdown);
       this.countdown -= dt;
@@ -190,7 +191,7 @@ export class Game {
     // who hit whom: the one moving faster toward the other is the attacker
     const va = a.vx * -r.nx + a.vz * -r.nz, vb = b.vx * r.nx + b.vz * r.nz;
     const att = va > vb ? a : b, vic = att === a ? b : a;
-    if (s > 2) { vic.lastHitBy = att; vic.lastHitTime = now; }
+    if (s > 2) { vic.lastHitBy = att; vic.lastHitTime = now; if (a.isPlayer || b.isPlayer) this.prize?.onPlayerHit(); }
     if (s > 2) this.specials.onTruckHit(a, b, r);
     this.mode.onTruckHit(att, vic, { strength: s, time: now });
   }

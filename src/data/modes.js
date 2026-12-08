@@ -6,24 +6,13 @@ export const MODES = {
     id: 'race', name: 'Race', icon: 'flag',
     players: { min: 4, max: 8 },
     time: null,
-    winners: [[0.7, 0.2, 0.1], [0.5, 0.35, 0.15], [0.65, 0.25, 0.1], [0.85, 0.1, 0.05]],
     teams: false,
-    blurb: 'Full-contact Grand Prix through the neighbourhood.',
+    blurb: 'Full-contact Grand Prix through the neighbourhood. Prizes by finishing place.',
   },
   rumble: {
     id: 'rumble', name: 'Rumble', icon: 'burst',
     players: { options: [5, 6, 8, 10, 12] },
     time: { options: [30, 90, 180] },
-    winners: [[1]],
-    // fair schemes per lobby size (shares sum to 1, every placement equally likely, so RTP stays 100%).
-    // 7, 9 and 11 are skipped: their splits do not come out as clean multiples of the bet.
-    winnersByPlayers: {
-      5: [[1]],                                   // 5x
-      6: [[1], [0.75, 0.25]],                     // 6x | 4.5x 1.5x
-      8: [[1], [0.75, 0.25], [0.5, 0.3, 0.2]],    // 8x | 6x 2x | 4x 2.4x 1.6x
-      10: [[1], [0.6, 0.3, 0.1]],                 // 10x | 6x 3x 1x
-      12: [[1], [0.5, 0.3, 0.2]],                 // 12x | 6x 3.6x 2.4x
-    },
     teams: false,
     blurb: 'Smash, serve and survive. Get knocked out and your points do not count.',
   },
@@ -31,17 +20,15 @@ export const MODES = {
     id: 'soccer', name: 'Soccer', icon: 'ball',
     players: { options: [6, 8, 10] },
     time: { fixed: 150 },
-    winners: [[1]],
     teams: true,
-    blurb: 'Futsal with food trucks. Whole winning team splits the pot.',
+    blurb: 'Futsal with food trucks. Prizes by goal margin.',
   },
   chairs: {
     id: 'chairs', name: 'Musical Trucks', icon: 'note',
     players: { fixed: 14 },
     time: null,
-    winners: [[1]],
     teams: false,
-    blurb: 'When the music stops, park or perish.',
+    blurb: 'When the music stops, park or perish. The longer you last, the bigger the prize.',
   },
 };
 
@@ -65,8 +52,6 @@ export const WEATHERS = [
   { name: 'Rainy', sky: 0x6f7c8a, fog: 0x8692a0, fogNear: 90, fogFar: 330, sun: 0.45, ambient: 0.8, sunColor: 0xd0d8e0, hemi: [0x8692a0, 0x454a52], rain: true },
 ];
 
-export const BETS = [5, 10, 25, 50, 100];
-
 /** The bot trucks for a match, picked from the seed so their models can load during matchmaking. */
 export function pickLineup(params, playerId) {
   const rng = new RNG((params.seed ^ 0x5bd1e995) >>> 0);
@@ -82,7 +67,6 @@ export function rollGameParams(modeId, rng) {
   else players = rng.int(m.players.min, m.players.max);
   let time = null;
   if (m.time) time = m.time.fixed ?? rng.pick(m.time.options);
-  const winners = rng.pick(m.winnersByPlayers?.[players] || m.winners);
   const neighbourhood = rng.pick(NEIGHBOURHOODS);
   const weather = (typeof window !== 'undefined' && window.__forceWeather && WEATHERS.find((w) => w.name === window.__forceWeather)) || rng.pick(WEATHERS);
   let rounds = null, spotSchedule = null;
@@ -91,28 +75,5 @@ export function rollGameParams(modeId, rng) {
     rounds = rng.pick([4, 5]);
     spotSchedule = rounds === 4 ? rng.pick([[10, 7, 4, 1], [11, 7, 4, 1], [10, 6, 3, 1]]) : rng.pick([[11, 8, 5, 3, 1], [11, 8, 6, 3, 1], [12, 9, 6, 3, 1]]);
   }
-  return { mode: modeId, players, time, winners, neighbourhood, weather, rounds, spotSchedule, seed: rng.int(0, 2 ** 31) };
-}
-
-/**
- * Pre-determine the outcome before the game starts. Pure luck, fair odds:
- * every placement is equally likely (soccer: 50/50 by team).
- */
-export function rollOutcome(params, bet, rng) {
-  const { mode, players, winners } = params;
-  const pot = bet * players;
-  if (mode === 'soccer') {
-    const win = rng.chance(0.5);
-    const teamSize = players / 2;
-    return { place: win ? 1 : 2, win, pot, prize: win ? pot / teamSize : 0, teamSize };
-  }
-  const place = rng.int(1, players);
-  const share = winners[place - 1] || 0;
-  let eliminatedRound = null;
-  if (mode === 'chairs') {
-    // place p (1 = winner). Survivors after round r = spotSchedule[r]; eliminated in the first round whose survivors < place
-    const sched = params.spotSchedule;
-    for (let r = 0; r < sched.length; r++) if (place > sched[r]) { eliminatedRound = r; break; }
-  }
-  return { place, win: share > 0, pot, prize: pot * share, eliminatedRound };
+  return { mode: modeId, players, time, neighbourhood, weather, rounds, spotSchedule, seed: rng.int(0, 2 ** 31) };
 }

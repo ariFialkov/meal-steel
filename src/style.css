@@ -3,7 +3,7 @@
   --ink: #22304a; --cream: #fff6dc; --white: #ffffff;
   --orange: #ff7a1a; --orange2: #ffa030; --yellow: #ffd626; --red: #ff4d57; --green: #3fd46f; --blue: #2f9bff; --purple: #b56cff; --pink: #ff6fae;
   --panel: rgba(255, 255, 255, 0.92);
-  --display: "Luckiest Guy", "Arial Black", Impact, sans-serif;
+  --display: "Currency Glyphs", "Luckiest Guy", "Arial Black", Impact, sans-serif;
   --body: "Fredoka", "Arial Rounded MT Bold", "Helvetica Neue", Arial, sans-serif;
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -250,3 +250,34 @@ body.touch .board { font-size: 12px; min-width: 140px; }
 .splat.out { opacity: 0; transition: opacity .8s, translate 1s ease-in; translate: 0 6vmin; }
 .splat svg { width: 100%; height: auto; display: block; }
 .splat-full { position: absolute; inset: 0; opacity: 0; }
+
+/* ---- platform money: stakes, prize table, live prize, results breakdown, system messages ---- */
+.bets { flex-wrap: wrap; align-items: center; }
+.bets button { width: auto; min-width: 58px; height: 46px; border-radius: 999px; padding: 3px 12px 0; font-size: 16px; white-space: nowrap; }
+.bets button:disabled { opacity: .4; cursor: not-allowed; }
+@media (max-width: 760px), (max-height: 480px) { .bet-row { flex-wrap: nowrap; gap: 8px; } .bets { gap: 4px; flex-wrap: nowrap; } .bets button { width: auto; height: 34px; min-width: 0; padding: 2px 7px 0; font-size: 12px; box-shadow: 0 3px 0 var(--ink); } .bets button.selected { transform: scale(1.06); } }
+.reel .val small { font-size: .6em; opacity: .7; }
+.prize-table { background: var(--white); border: 4px solid var(--ink); border-radius: 18px; padding: 4px 12px 8px; box-shadow: 0 7px 0 var(--ink); min-width: 260px; max-height: 38vh; overflow: auto; columns: 2; column-gap: 18px; animation: pop .3s ease; }
+.prize-table .pt-hdr { column-span: all; font-family: var(--display); font-size: 12px; letter-spacing: 3px; text-align: center; margin: 4px 0; }
+.prize-table .pt-row { display: flex; gap: 10px; font-size: 14px; padding: 1px 4px; break-inside: avoid; border-bottom: 2px dashed rgba(34,48,74,.15); }
+.prize-table .pt-row span:first-child { flex: 1; font-family: var(--display); letter-spacing: 1px; }
+.prize-table .pt-row span:nth-child(2) { opacity: .6; min-width: 46px; text-align: right; }
+.prize-table .pt-row b { min-width: 64px; text-align: right; color: #1a9a4a; }
+.prize-table .pt-row.zero b { color: rgba(34,48,74,.4); }
+@media (max-height: 480px) { .prize-table { max-height: 30vh; font-size: 12px; } #pregame { gap: 8px; } }
+.prize-now { display: flex; flex-direction: column; align-items: center; margin: 6px auto 0; width: max-content; background: var(--yellow); border: 3px solid var(--ink); border-radius: 14px; padding: 2px 14px 3px; box-shadow: 2px 3px 0 var(--ink); transform: rotate(1.5deg); }
+.prize-now label { font-family: var(--display); font-size: 10px; letter-spacing: 2px; }
+.prize-now b { font-family: var(--display); font-size: 20px; letter-spacing: 1px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.prize-now.bump { animation: pop .3s ease; }
+.res-lines { margin: 8px auto 0; max-width: 360px; font-size: 14px; text-align: left; }
+.res-lines div { display: flex; justify-content: space-between; gap: 12px; padding: 1px 8px; }
+.res-lines .tips b { color: #1a9a4a; } .res-lines .repairs b { color: var(--red); }
+.res-lines .total { font-family: var(--display); font-size: 16px; letter-spacing: 1px; border-top: 3px solid var(--ink); margin-top: 3px; padding-top: 4px; }
+.res-lines .stake { opacity: .6; font-size: 12px; }
+#resStatus { color: var(--orange); }
+#sys { display: grid; place-items: center; background: rgba(34, 48, 74, 0.6); z-index: 50; }
+.sys-card { background: var(--white); border: 5px solid var(--ink); border-radius: 26px; padding: 18px 28px 20px; text-align: center; max-width: min(92vw, 460px); box-shadow: 0 10px 0 var(--ink); }
+.sys-title { font-family: var(--display); font-size: 15px; letter-spacing: 4px; color: #fff; background: var(--red); display: inline-block; padding: 5px 14px 3px; border-radius: 999px; transform: rotate(-2deg); border: 3px solid var(--ink); }
+.sys-msg { margin: 14px 0 16px; font-size: 16px; line-height: 1.35; }
+.sys-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.sys-buttons .btn { font-size: 18px; padding: 12px 24px 8px; }

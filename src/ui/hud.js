@@ -30,10 +30,16 @@ export class Hud {
     this.boardT = 1; this.mapT = 1;
     this.camBtn.classList.toggle('hidden', !game.mode.toggleCamera); this.setCamMode(game.mode.cameraMode);
   }
+  /** The prize the player's standing is worth right now (text), with what it is for. */
+  setPrize(value, label = '') {
+    if (!this.prizeEl) { this.prizeEl = document.getElementById('prizeNow'); this.prizeVal = document.getElementById('prizeNowValue'); this.prizeLbl = this.prizeEl.querySelector('label'); }
+    this.prizeEl.classList.remove('hidden'); this.prizeVal.textContent = value; this.prizeLbl.textContent = label ? `PRIZE · ${label}` : 'PRIZE';
+    this.prizeEl.classList.remove('bump'); void this.prizeEl.offsetWidth; this.prizeEl.classList.add('bump');
+  }
   setCamMode(m) { if (!m) return; this.camLabel.textContent = m === 'ball' ? 'BALL CAM' : 'CAR CAM'; this.camBtn.classList.toggle('car', m !== 'ball'); }
   /** Something splattered over the player's windscreen (cheese, tzatziki, a tortilla...). */
   splat(kind, amount = 1, secs = 2) { this.splats.add(kind, amount, secs); }
-  hide() { this.splats?.clear(); this.hpGauge?.classList.add('hidden'); this.camBtn?.classList.add('hidden'); this.el.classList.add('hidden'); this.announceEl.className = 'announce'; this.statusBadge.classList.add('hidden'); this.statusKey = ''; }
+  hide() { document.getElementById('prizeNow')?.classList.add('hidden'); this.splats?.clear(); this.hpGauge?.classList.add('hidden'); this.camBtn?.classList.add('hidden'); this.el.classList.add('hidden'); this.announceEl.className = 'announce'; this.statusBadge.classList.add('hidden'); this.statusKey = ''; }
   announce(text, hold = false) {
     const el = this.announceEl;
     el.textContent = text; el.className = 'announce';

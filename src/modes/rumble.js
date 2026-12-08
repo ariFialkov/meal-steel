@@ -12,6 +12,7 @@ import { BotDriver } from '../ai/bot.js';
 import { servingSpot, ringMarker, coinMesh, couponMesh, jumpRamp } from '../world/setpieces.js';
 import { ServeQueue } from './serving.js';
 import { clamp, fmtTime, ordinal, noise1, angleDiff } from '../core/math.js';
+import { tierForPlace } from '../data/outcome.js';
 
 const MAX_HP = 100, REGEN_DELAY = 2.5, REGEN_RATE = 4, REGEN_CAP = 15, OUT_OF_RING_DPS = 6;
 
@@ -54,7 +55,7 @@ export class RumbleMode extends Mode {
     });
     this.player.targetRank = place;
     // director: knockouts. Never more than the unpaid places; fewer in short matches.
-    const paid = g.params.winners.length, cap = Math.floor(n * (this.total <= 30 ? 0.3 : 0.5));
+    const paid = g.outcome.paidPlaces, cap = Math.floor(n * (this.total <= 30 ? 0.3 : 0.5));
     const K = clamp(rng.int(Math.round(n * 0.15), Math.min(n - paid, cap)), 0, n - paid);
     const slated = this.trucks.filter((tr) => tr.targetRank > n - K).sort((a, b) => b.targetRank - a.targetRank); // worst first
     slated.forEach((tr, i) => { tr.koAt = this.total * (0.3 + 0.6 * (i + 1) / (K + 1)) + rng.range(-2, 2); });
@@ -379,6 +380,10 @@ export class RumbleMode extends Mode {
     if (!p.ko) g.hud.toast('FINAL TALLY · TIPS COUNTED', 'gold');
     if (place === 1) { g.audio.fanfare(); g.fx.confetti(p.x, 6, p.z, 160, 10); } else g.audio.sad();
     this.finish(place, ranking.map((r) => ({ truck: r, place: r.finishPlace, score: r.ko ? `KO · ${r.score} pts` : r.score + ' pts' })), 4);
+  }
+  livePrizeTier(tiers) {
+    const sorted = this.trucks.slice().sort((a, b) => (a.ko - b.ko) || (b.score - a.score));
+    return tierForPlace(tiers, sorted.indexOf(this.player) + 1);
   }
   hud() {
     const sorted = this.trucks.slice().sort((a, b) => (a.ko - b.ko) || (b.score - a.score));

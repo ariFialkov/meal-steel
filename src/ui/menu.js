@@ -1,12 +1,11 @@
 // Main menu: the hero truck parked in a real procedurally generated neighbourhood, slow orbit camera, UI overlaid.
 import * as THREE from 'three';
 import { TRUCKS } from '../data/trucks.js';
-import { MODES, BETS, NEIGHBOURHOODS, WEATHERS } from '../data/modes.js';
+import { MODES, NEIGHBOURHOODS, WEATHERS } from '../data/modes.js';
 import { buildTruckMesh } from '../vehicles/truck.js';
 import { buildCity } from '../world/city.js';
 import { makeMenuPlan } from '../world/layouts.js';
 import { RNG } from '../core/rng.js';
-import { fmtMoney } from '../core/math.js';
 import { icon, mountIcons } from './icons.js';
 import { loadTruckModel, loadTruckModels, onTruckModelLoaded, truckModelIds } from '../vehicles/models.js';
 import { createTruckFx } from '../vehicles/truckfx.js';
@@ -18,8 +17,9 @@ export class Menu {
     this.el = document.getElementById('menu');
     this.truckIdx = Math.max(0, TRUCKS.findIndex((t) => t.id === localStorage.getItem('ms.truckId')));
     this.modeId = localStorage.getItem('ms.mode') || 'race';
-    this.bet = parseInt(localStorage.getItem('ms.bet') || '10', 10);
-    this.bank = 0;
+    // money comes from the platform session (minor units): the stakes are its play amounts, the balance its balance
+    this.stakes = []; this.stake = parseInt(localStorage.getItem('ms.stake') || '0', 10) || 0;
+    this.balance = null; this.fmt = (v) => String(v); this.status = 'CONNECTING…';
     this.buildScene();
     // DOM
     const $ = (id) => document.getElementById(id);
@@ -28,8 +28,7 @@ export class Menu {
     $('nextTruck').addEventListener('click', () => { this.setTruck(this.truckIdx + 1); this.audio.tick(); });
     window.addEventListener('keydown', (e) => { if (this.el.classList.contains('hidden')) return; if (e.code === 'ArrowLeft') this.setTruck(this.truckIdx - 1); if (e.code === 'ArrowRight') this.setTruck(this.truckIdx + 1); if (e.code === 'Enter') this.play(); });
     for (const b of document.querySelectorAll('#modes .mode')) b.addEventListener('click', () => { this.modeId = b.dataset.mode; localStorage.setItem('ms.mode', this.modeId); this.refresh(); this.audio.tick(); });
-    const bets = $('bets'); bets.innerHTML = '';
-    for (const v of BETS) { const b = document.createElement('button'); b.innerHTML = `<span>$${v}</span>`; b.dataset.bet = v; b.addEventListener('click', () => { this.bet = v; localStorage.setItem('ms.bet', v); this.refresh(); this.audio.tick(); }); bets.appendChild(b); }
+    $('bets').innerHTML = '';
     $('playBtn').addEventListener('click', () => this.play());
     this.setTruck(this.truckIdx);
     // models: selected truck first, then everything else in the background; rebuild meshes as they arrive
@@ -84,7 +83,22 @@ export class Menu {
     if (pop) this.popT = 0.35;
     loadTruckModel(this.truck.id);
   }
-  setBank(v) { this.bank = v; this.refresh(); }
+  /** The session's play amounts (minor units) and the formatter for its currency. */
+  setStakes(amounts, fmt, preferred) {
+    this.stakes = amounts.slice(); this.fmt = fmt;
+    if (!this.stakes.includes(this.stake)) this.stake = this.stakes.includes(preferred) ? preferred : this.stakes[0];
+    const bets = document.getElementById('bets'); bets.innerHTML = '';
+    for (const v of this.stakes) {
+      const b = document.createElement('button'); b.innerHTML = `<span>${fmt(v)}</span>`; b.dataset.bet = v;
+      b.addEventListener('click', () => { this.stake = v; localStorage.setItem('ms.stake', v); this.refresh(); this.audio.tick(); });
+      bets.appendChild(b);
+    }
+    this.refresh();
+  }
+  setBalance(v) { this.balance = v; this.refresh(); }
+  /** Text on the play button while the game can't play (connecting, session over...); null when it can. */
+  setStatus(text) { this.status = text; this.refresh(); }
+  get affordable() { return this.balance === null ? [] : this.stakes.filter((v) => v <= this.balance); }
   refresh() {
     const t = this.truck, $ = (id) => document.getElementById(id);
     $('truckName').textContent = t.name; $('truckFood').textContent = t.food;
@@ -92,12 +106,13 @@ export class Menu {
     $('specialIconMenu').innerHTML = icon(t.light.icon); $('specialName').textContent = t.light.name; $('specialDesc').textContent = t.light.desc;
     $('heavyIconMenu').innerHTML = icon(t.heavy.icon); $('heavyName').textContent = t.heavy.name; $('heavyDesc').textContent = t.heavy.desc;
     for (const b of document.querySelectorAll('#modes .mode')) b.classList.toggle('selected', b.dataset.mode === this.modeId);
-    for (const b of document.querySelectorAll('#bets button')) { const v = parseInt(b.dataset.bet, 10); b.classList.toggle('selected', v === this.bet); b.disabled = v > this.bank; }
-    if (this.bet > this.bank) { const ok = BETS.filter((v) => v <= this.bank); if (ok.length) this.bet = ok[ok.length - 1]; }
-    $('bankValue').textContent = this.bank.toLocaleString('en-US');
+    const ok = this.affordable;
+    if (this.balance !== null && this.stake > this.balance && ok.length) this.stake = ok[ok.length - 1];
+    for (const b of document.querySelectorAll('#bets button')) { const v = parseInt(b.dataset.bet, 10); b.classList.toggle('selected', v === this.stake); b.disabled = !!this.status || v > (this.balance ?? 0); }
+    $('bankValue').textContent = this.balance === null ? '…' : this.fmt(this.balance);
     const play = $('playBtn');
-    play.disabled = this.bank < BETS[0];
-    play.textContent = this.bank < BETS[0] ? 'BROKE' : `PLAY ${MODES[this.modeId].name.toUpperCase()} · ${fmtMoney(this.bet)}`;
+    play.disabled = !this.canPlay;
+    play.textContent = this.status || (!ok.length ? 'BALANCE TOO LOW' : `PLAY ${MODES[this.modeId].name.toUpperCase()} · ${this.fmt(this.stake)}`);
   }
   /** controller navigation: step through the modes / the affordable bets */
   cycleMode(d) {
@@ -105,11 +120,12 @@ export class Menu {
     this.modeId = ids[(i + d + ids.length) % ids.length]; localStorage.setItem('ms.mode', this.modeId); this.refresh(); this.audio.tick();
   }
   cycleBet(d) {
-    const ok = BETS.filter((v) => v <= this.bank); if (!ok.length) return;
-    const i = Math.max(0, ok.indexOf(this.bet)); this.bet = ok[Math.min(ok.length - 1, Math.max(0, i + d))];
-    localStorage.setItem('ms.bet', this.bet); this.refresh(); this.audio.tick();
+    const ok = this.affordable; if (!ok.length || this.status) return;
+    const i = Math.max(0, ok.indexOf(this.stake)); this.stake = ok[Math.min(ok.length - 1, Math.max(0, i + d))];
+    localStorage.setItem('ms.stake', this.stake); this.refresh(); this.audio.tick();
   }
-  play() { if (this.bank < this.bet) return; this.audio.lock(); this.onPlay(this.truck, this.modeId, this.bet); }
+  get canPlay() { return !this.status && this.stakes.includes(this.stake) && this.balance !== null && this.stake <= this.balance; }
+  play() { if (!this.canPlay || this.el.classList.contains('hidden') || !document.getElementById('sys').classList.contains('hidden')) return; this.audio.lock(); this.onPlay(this.truck, this.modeId, this.stake); }
   show() { this.el.classList.remove('hidden'); this.refresh(); }
   hide() { this.el.classList.add('hidden'); }
   resize(w, h) {

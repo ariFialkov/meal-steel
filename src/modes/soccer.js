@@ -4,6 +4,7 @@ import { Mode } from './base.js';
 import { BotDriver } from '../ai/bot.js';
 import { buildArena as buildArenaVisuals, soccerBall, teamMarker, waveFlag, NeonScoreboard } from '../world/setpieces.js';
 import { clamp, fmtTime } from '../core/math.js';
+import { soccerTier } from '../data/outcome.js';
 
 const BALL_R = 1.6, TURF_Y = 0.22; // turf surface height
 
@@ -28,8 +29,10 @@ export class SoccerMode extends Mode {
     this.board.group.position.set(side * (A.maxX + 9), 0, 0); this.board.group.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
     g.scene.add(this.board.group);
     // goal schedule
-    const win = g.outcome.win, winner = win ? 1 : 2, loser = win ? 2 : 1;
-    const W = rng.int(2, 4), L = rng.int(0, W - 1);
+    // goal schedule for the target margin (player's team = blue = team 1): the winners score |D| more than the losers
+    const D = g.outcome.goalDiff, winner = D > 0 ? 1 : 2, loser = D > 0 ? 2 : 1;
+    const L = rng.pick([0, 0, 1, 1, 1, 2, 2, 3].filter((l) => l + Math.abs(D) <= 6)), W = L + Math.abs(D);
+    this.targetDiff = D;
     const times = [];
     for (let i = 0; i < W + L; i++) times.push(rng.range(12, this.total - 12));
     times.sort((a, b) => a - b);
@@ -87,7 +90,9 @@ export class SoccerMode extends Mode {
   goalZ(team) { return team === 1 ? this.A.maxZ : this.A.minZ; } // goal the team attacks
   ownGoalZ(team) { return team === 1 ? this.A.minZ : this.A.maxZ; }
   pendingGoal() { return this.schedule.find((s) => !s.done && s.t <= this.elapsed) || null; }
-  allowed(team) { const pg = this.pendingGoal(); if (pg && pg.team === team) return true; if (this.stoppage && team === this.winner) return true; return false; }
+  allowed(team) { const pg = this.pendingGoal(); if (pg && pg.team === team) return true; if (this.stoppage && team === this.needTeam()) return true; return false; }
+  /** The team that still has to score for the margin to reach its target (0 once it has). */
+  needTeam() { const d = this.score[1] - this.score[2]; return d < this.targetDiff ? 1 : d > this.targetDiff ? 2 : 0; }
 
   update(dt, t) {
     super.update(dt, t);
@@ -99,8 +104,7 @@ export class SoccerMode extends Mode {
     this.updateBall(dt, true);
     this.decorate(dt, t);
     if (this.timeLeft <= 0 && !this.stoppage) {
-      const leader = this.score[1] === this.score[2] ? 0 : (this.score[1] > this.score[2] ? 1 : 2);
-      if (leader === this.winner) this.endMatch();
+      if (!this.needTeam()) this.endMatch();
       else { this.stoppage = true; g.hud.announce('STOPPAGE TIME'); g.audio.whistle(); }
     }
   }
@@ -173,7 +177,7 @@ export class SoccerMode extends Mode {
     // homing when a goal is overdue: gently bend toward the goal when heading that way in the attacking half
     if (live) {
       const pg = this.pendingGoal();
-      const team = pg ? pg.team : (this.stoppage ? this.winner : 0);
+      const team = pg ? pg.team : (this.stoppage ? this.needTeam() : 0);
       const overdue = pg ? this.elapsed - pg.t : (this.stoppage ? 30 : 0);
       if (team && overdue > 5 && b.lastTouch && b.lastTouch.team === team && this.elapsed - b.lastTouchT < 3) {
         const gz = this.goalZ(team), toward = Math.sign(gz) === Math.sign(b.vz);
@@ -201,7 +205,7 @@ export class SoccerMode extends Mode {
     g.audio.goal();
     g.fx.confetti(this.ball.x, 6, this.ball.z, mine ? 120 : 40, 10);
     this.kickoff(3);
-    if (this.stoppage && team === this.winner) { this.stoppage = false; this.timeLeft = 0; this.endMatch(); }
+    if (this.stoppage && !this.needTeam()) { this.stoppage = false; this.timeLeft = 0; this.endMatch(); }
   }
   endMatch() {
     const g = this.game, place = g.outcome.place;
@@ -210,6 +214,7 @@ export class SoccerMode extends Mode {
     g.audio.whistle();
     const ranking = [...this.teams[this.winner], ...this.teams[this.winner === 1 ? 2 : 1]].map((tr, i) => ({ truck: tr, place: tr.team === this.winner ? 1 : 2, score: tr.team === 1 ? 'BLUE' : 'RED' }));
     this.finish(place, ranking, 4);
+    this.result.goals = [this.score[1], this.score[2]];
   }
 
   directBots(dt, t) {
@@ -286,6 +291,8 @@ export class SoccerMode extends Mode {
     const tx = b.x - (ax / al) * 4 + b.vx * 0.2, tz = b.z - (az / al) * 4 + b.vz * 0.2;
     this.playerDriver().drive(tx, tz, 1.2, dt, t, { world: null, aggressive: true, turbo: true });
   }
+  /** The prize tier of the current margin; null while level (no tier: matches never end level). */
+  livePrizeTier() { return soccerTier(this.score[1] - this.score[2]); }
   hud() {
     const rows = [];
     for (const team of [1, 2]) {

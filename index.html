@@ -7,10 +7,13 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="Meal Steel: suped-up food trucks race, rumble, play soccer and musical trucks. Bet, drive, win the pot." />
+  <meta name="description" content="Meal Steel: suped-up food trucks race, rumble, play soccer and musical trucks. Pick a stake, drive, win the prize." />
   <link rel="icon" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <title>Meal Steel</title>
+  <!-- Rollerz SDK, then Ragency, from the same server (VITE_ROLLERZ_URL in .env: test unless built for production) -->
+  <script src="%VITE_ROLLERZ_URL%/sdk/sdk.global.js"></script>
+  <script src="%VITE_ROLLERZ_URL%/ragency/ragency.global.js"></script>
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
@@ -22,7 +25,7 @@
     <section id="menu" class="screen">
       <header class="menu-top">
         <h1 class="logo"><span class="l1">MEAL</span><span class="l2">STEEL</span><em class="logo-tag">FOOD TRUCK MAYHEM</em></h1>
-        <div class="bank-pill" id="bankPill"><span class="coin" data-icon="coin"></span><span id="bankValue">1000</span></div>
+        <div class="bank-pill" id="bankPill"><span class="coin" data-icon="coin"></span><span id="bankValue">…</span></div>
       </header>
 
       <button class="arrow left" id="prevTruck" aria-label="Previous truck" data-icon="arrowLeft"></button>
@@ -40,13 +43,13 @@
 
       <footer class="menu-bottom">
         <div class="modes" id="modes">
-          <button class="mode" data-mode="race"><i data-icon="flag"></i><b>RACE</b><small>4–8 trucks · podium payout</small></button>
-          <button class="mode" data-mode="rumble"><i data-icon="burst"></i><b>RUMBLE</b><small>5–12 trucks · last truck smashing wins</small></button>
+          <button class="mode" data-mode="race"><i data-icon="flag"></i><b>RACE</b><small>4–8 trucks · prizes by place</small></button>
+          <button class="mode" data-mode="rumble"><i data-icon="burst"></i><b>RUMBLE</b><small>5–12 trucks · points, smash, survive</small></button>
           <button class="mode" data-mode="soccer"><i data-icon="ball"></i><b>SOCCER</b><small>3v3 · 4v4 · 5v5 futsal</small></button>
           <button class="mode" data-mode="chairs"><i data-icon="note"></i><b>MUSICAL TRUCKS</b><small>14 trucks · last one parked</small></button>
         </div>
         <div class="bet-row">
-          <span class="bet-label">ENTRY BET</span>
+          <span class="bet-label">STAKE</span>
           <div class="bets" id="bets"></div>
           <button class="btn play" id="playBtn">PLAY</button>
         </div>
@@ -59,6 +62,7 @@
       <div class="roller-title">MATCHMAKING</div>
       <div class="lobby" id="lobby"></div>
       <div class="roller" id="roller"></div>
+      <div class="prize-table hidden" id="prizeTable"></div>
       <div class="roller-foot" id="rollerFoot"></div>
     </section>
 
@@ -69,6 +73,7 @@
         <div class="center-info">
           <div class="timer" id="timer"></div>
           <div class="sub-info" id="subInfo"></div>
+          <div class="prize-now hidden" id="prizeNow"><label>PRIZE</label><b id="prizeNowValue"></b></div>
         </div>
         <div class="map-wrap"><div class="sticker-hdr blue">MAP</div><canvas id="minimap" width="200" height="200"></canvas></div>
       </div>
@@ -100,14 +105,20 @@
       <div class="results-card"><div class="res-rays"></div>
         <div class="res-trophy" id="resTrophy"></div><div class="res-title" id="resTitle">FINISHED</div>
         <div class="res-place" id="resPlace">1st</div>
-        <div class="res-prize" id="resPrize">+$0</div>
+        <div class="res-prize" id="resPrize"></div>
+        <div class="res-lines" id="resLines"></div>
         <div class="res-board" id="resBoard"></div>
-        <div class="res-bank">Bank: <b id="resBank">$0</b></div>
+        <div class="res-bank"><span id="resStatus"></span> Balance: <b id="resBank"></b></div>
         <div class="res-buttons">
           <button class="btn" id="againBtn">PLAY AGAIN <kbd data-k="again"></kbd></button>
           <button class="btn ghost" id="menuBtn">MENU <kbd data-k="menu"></kbd></button>
         </div>
       </div>
+    </section>
+
+    <!-- CONNECTION / SESSION MESSAGES -->
+    <section id="sys" class="screen hidden">
+      <div class="sys-card"><div class="sys-title" id="sysTitle"></div><div class="sys-msg" id="sysMsg"></div><div class="sys-buttons" id="sysButtons"></div></div>
     </section>
 
     <div id="rotate" class="hidden"><div><span data-icon="rotate"></span><br/>Rotate your device to landscape</div></div>

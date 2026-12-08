@@ -269,6 +269,11 @@ export class ChairsMode extends Mode {
     list.splice(clamp(this.game.outcome.place - 1, 0, list.length), 0, this.player);
     return list.map((tr, i) => ({ truck: tr, place: i + 1, score: tr.alive ? 'parked' : `out R${tr.eliminatedRound + 1}` }));
   }
+  livePrizeTier(tiers) {
+    const R = this.schedule.length, p = this.player;
+    if (!p.alive) return R - p.eliminatedRound;
+    return this.finished ? 0 : R - this.round;
+  }
   hud() {
     const alive = this.alive();
     const rows = this.trucks.slice().sort((a, b) => (b.alive - a.alive) || ((b.secured ? 1 : 0) - (a.secured ? 1 : 0))).map((tr, i) => ({ name: tr.name, color: this.colorOf(tr), you: tr.isPlayer, score: tr.alive ? (tr.secured ? '✓' : (tr.spot ? Math.round(tr.progress * 100) + '%' : '')) : 'OUT', pos: i + 1, out: !tr.alive }));
